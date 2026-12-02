@@ -1,0 +1,18 @@
+{
+  "name": "jateng-explore",
+  "version": "1.0.0",
+  "description": "Visit Jawa Tengah / Jateng Explore — Portal Pariwisata, Kuliner, dan Biro Perjalanan se-Jawa Tengah",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs"
+  },
+  "keywords": [
+    "pariwisata",
+    "jawa-tengah",
+    "travel-portal",
+    "haversine",
+    "tailwind"
+  ],
+  "license": "MIT"
+}
