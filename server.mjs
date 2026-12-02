@@ -41,6 +41,12 @@ const server = http.createServer(async (req, res) => {
         filePath = path.join(filePath, 'index.html');
       }
     } catch {
+      // Hanya fallback ke index.html untuk route halaman tanpa ekstensi aset
+      if (path.extname(safePath)) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(`Not Found: ${safePath}`);
+        return;
+      }
       filePath = path.join(__dirname, 'index.html');
     }
 
