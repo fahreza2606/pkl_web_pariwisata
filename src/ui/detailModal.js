@@ -23,19 +23,22 @@ export function renderDestinationDetailModal({
   return `
     <div
       id="destination-detail-modal"
-      class="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-zinc-950/50 backdrop-blur-sm animate-fadeIn"
+      class="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-zinc-950/60 animate-fadeIn"
       role="dialog"
       aria-modal="true"
       aria-labelledby="detail-modal-title"
       data-modal-backdrop="detail"
     >
-      <div class="relative w-full max-w-4xl max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl backdrop-saturate-150 sm:rounded-3xl border border-white/70 dark:border-white/15 shadow-[0_20px_60px_rgba(24,24,27,0.22)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.6)] animate-scaleIn transition-colors duration-300">
+      <div
+        data-lenis-prevent
+        class="relative w-full max-w-4xl max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 sm:rounded-3xl border border-stone-200 dark:border-zinc-800 shadow-2xl animate-scaleIn transition-colors duration-300"
+      >
         <!-- Sticky Top Bar -->
-        <div class="sticky top-0 z-20 flex items-center justify-between gap-4 px-5 py-4 bg-white/75 dark:bg-zinc-900/75 backdrop-blur-xl border-b border-stone-200/70 dark:border-white/10">
+        <div class="sticky top-0 z-20 flex items-center justify-between gap-4 px-5 py-4 bg-white dark:bg-zinc-900 border-b border-stone-200 dark:border-zinc-800">
           <div class="min-w-0">
-            <div class="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            <div class="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               <span>${escapeHtml(destination.region)}</span>
-              <span>•</span>
+              <span aria-hidden="true">•</span>
               <span>${escapeHtml(destination.category)}</span>
             </div>
             <h2 id="detail-modal-title" class="font-heading font-bold text-lg sm:text-xl text-zinc-900 dark:text-zinc-100 truncate">
@@ -49,10 +52,12 @@ export function renderDestinationDetailModal({
               data-action="toggle-wishlist"
               data-id="${escapeHtml(destination.id)}"
               data-kind="destination"
-              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border backdrop-blur-md transition cursor-pointer ${
+              aria-pressed="${saved}"
+              aria-label="${saved ? 'Hapus dari Rencana Liburanku' : 'Simpan ke Rencana Liburanku'}"
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                 saved
-                  ? 'bg-rose-50/90 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border-rose-200/80 dark:border-rose-800/70'
-                  : 'bg-white/60 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-200 border-stone-200/70 dark:border-white/10 hover:border-rose-400'
+                  ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700'
+                  : 'bg-stone-50 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 border-stone-200 dark:border-zinc-700 hover:border-rose-500'
               }"
             >
               ${icon('heart', 'w-4 h-4', saved)}
@@ -62,7 +67,7 @@ export function renderDestinationDetailModal({
             <button
               type="button"
               data-action="close-detail-modal"
-              class="w-9 h-9 rounded-xl bg-white/60 dark:bg-zinc-800/60 border border-stone-200/70 dark:border-white/10 hover:bg-stone-100/80 dark:hover:bg-zinc-700/80 text-zinc-700 dark:text-zinc-200 flex items-center justify-center transition cursor-pointer"
+              class="w-11 h-11 rounded-xl bg-stone-100 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 hover:bg-stone-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 flex items-center justify-center transition-colors"
               aria-label="Tutup detail destinasi"
             >
               ${icon('x', 'w-5 h-5')}
@@ -73,10 +78,10 @@ export function renderDestinationDetailModal({
         <div class="p-5 sm:p-7 space-y-8">
           <!-- Interactive Photo Gallery -->
           <div class="space-y-3">
-            <div class="relative aspect-video rounded-2xl overflow-hidden bg-stone-100 dark:bg-zinc-800 border border-stone-200/70 dark:border-zinc-800">
+            <div class="relative aspect-video rounded-2xl overflow-hidden bg-stone-100 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-800">
               ${renderSmartImage(mainImg, destination.name, destination.category, 'w-full h-full object-cover')}
               <div class="absolute bottom-3 left-3 flex items-center gap-2">
-                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-zinc-950/75 text-white backdrop-blur-sm">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-950/85 text-white">
                   ${icon('star', 'w-3.5 h-3.5 text-amber-400', true)}
                   ${destination.rating.toFixed(1)} (${destination.reviewCount.toLocaleString('id-ID')} ulasan)
                 </span>
@@ -94,10 +99,11 @@ export function renderDestinationDetailModal({
                     type="button"
                     data-action="select-gallery-image"
                     data-index="${idx}"
-                    class="aspect-video rounded-xl overflow-hidden border-2 transition cursor-pointer ${
+                    aria-label="Pilih foto ${idx + 1}"
+                    class="aspect-video rounded-xl overflow-hidden border-2 transition ${
                       idx === safeIdx
-                        ? 'border-emerald-600 ring-2 ring-emerald-600/30'
-                        : 'border-transparent opacity-70 hover:opacity-100'
+                        ? 'border-emerald-700 ring-2 ring-emerald-700/30'
+                        : 'border-transparent opacity-75 hover:opacity-100'
                     }"
                   >
                     ${renderSmartImage(imgUrl, `${destination.name} foto ${idx + 1}`, destination.category)}
@@ -118,7 +124,7 @@ export function renderDestinationDetailModal({
                 <h3 class="font-heading font-bold text-base text-zinc-900 dark:text-zinc-100 mb-2">
                   Tentang Destinasi
                 </h3>
-                <p class="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                <p class="text-sm sm:text-[15px] text-zinc-700 dark:text-zinc-300 leading-relaxed">
                   ${escapeHtml(destination.fullDesc)}
                 </p>
               </div>
@@ -133,8 +139,8 @@ export function renderDestinationDetailModal({
                     .map((facKey) => {
                       const meta = FACILITY_META[facKey] || { label: facKey, icon: 'check' };
                       return `
-                      <span class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-white/60 dark:bg-zinc-800/50 backdrop-blur-md border border-stone-200/70 dark:border-white/10 text-zinc-700 dark:text-zinc-200">
-                        ${icon(meta.icon, 'w-4 h-4 text-emerald-600 dark:text-emerald-400')}
+                      <span class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200">
+                        ${icon(meta.icon, 'w-4 h-4 text-emerald-700 dark:text-emerald-400')}
                         <span>${escapeHtml(meta.label)}</span>
                       </span>
                     `;
@@ -152,17 +158,17 @@ export function renderDestinationDetailModal({
                   ${(destination.reviews || [])
                     .map(
                       (rev) => `
-                    <div class="p-4 rounded-2xl bg-white/55 dark:bg-zinc-800/45 backdrop-blur-md border border-stone-200/70 dark:border-white/10">
+                    <div class="p-4 rounded-2xl bg-stone-50 dark:bg-zinc-800/70 border border-stone-200 dark:border-zinc-800">
                       <div class="flex items-center justify-between gap-2 mb-1.5">
                         <span class="font-semibold text-sm text-zinc-900 dark:text-zinc-100">${escapeHtml(rev.author)}</span>
-                        <span class="text-xs text-zinc-500 dark:text-zinc-400">${escapeHtml(rev.date)}</span>
+                        <span class="text-xs text-zinc-600 dark:text-zinc-400">${escapeHtml(rev.date)}</span>
                       </div>
-                      <div class="flex items-center gap-1 text-amber-500 mb-1.5">
+                      <div class="flex items-center gap-1 text-amber-500 mb-1.5" aria-label="Rating ${rev.rating} dari 5">
                         ${Array.from({ length: rev.rating })
                           .map(() => icon('star', 'w-3.5 h-3.5', true))
                           .join('')}
                       </div>
-                      <p class="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">"${escapeHtml(rev.comment)}"</p>
+                      <p class="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">"${escapeHtml(rev.comment)}"</p>
                     </div>
                   `
                     )
@@ -173,23 +179,23 @@ export function renderDestinationDetailModal({
 
             <!-- Sidebar Operational & HTM -->
             <div class="space-y-4">
-              <div class="rounded-2xl bg-white/60 dark:bg-zinc-800/55 backdrop-blur-lg border border-white/70 dark:border-white/10 p-5 space-y-4 shadow-sm">
+              <div class="rounded-2xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200 dark:border-zinc-700 p-5 space-y-4">
                 <div>
-                  <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Jam Operasional</span>
+                  <span class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Jam Operasional</span>
                   <p class="mt-1 flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                    ${icon('clock', 'w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0')}
+                    ${icon('clock', 'w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0')}
                     <span>${escapeHtml(destination.openHours)}</span>
                   </p>
                 </div>
 
-                <div class="pt-3 border-t border-stone-200/70 dark:border-white/10">
-                  <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Rincian Harga Tiket Masuk (HTM)</span>
+                <div class="pt-3 border-t border-stone-200 dark:border-zinc-700">
+                  <span class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Rincian Harga Tiket Masuk (HTM)</span>
                   <ul class="mt-2 space-y-2">
                     ${(destination.priceDetails || [])
                       .map(
                         (row) => `
                       <li class="flex items-start justify-between gap-2 text-xs">
-                        <span class="text-zinc-600 dark:text-zinc-300">${escapeHtml(row.label)}</span>
+                        <span class="text-zinc-700 dark:text-zinc-300">${escapeHtml(row.label)}</span>
                         <span class="font-semibold text-zinc-900 dark:text-zinc-100 shrink-0">${escapeHtml(row.value)}</span>
                       </li>
                     `
@@ -198,9 +204,9 @@ export function renderDestinationDetailModal({
                   </ul>
                 </div>
 
-                <div class="pt-3 border-t border-stone-200/70 dark:border-white/10">
-                  <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Koordinat GPS</span>
-                  <p class="mt-1 text-xs font-mono text-zinc-600 dark:text-zinc-300">
+                <div class="pt-3 border-t border-stone-200 dark:border-zinc-700">
+                  <span class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Koordinat GPS</span>
+                  <p class="mt-1 text-xs font-mono text-zinc-700 dark:text-zinc-300">
                     ${destination.coordinates.lat.toFixed(4)}, ${destination.coordinates.lng.toFixed(4)}
                   </p>
                 </div>
@@ -209,7 +215,7 @@ export function renderDestinationDetailModal({
                   href="${mapsUrl}"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-[0_8px_20px_rgba(5,150,105,0.28)] transition"
+                  class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors"
                 >
                   ${icon('navigation', 'w-4 h-4')}
                   <span>Buka Rute di Google Maps</span>
@@ -218,53 +224,58 @@ export function renderDestinationDetailModal({
             </div>
           </div>
 
-          <!-- Smart Cross-Linking ("Sekitar Destinasi Ini") -->
-          <div class="pt-6 border-t border-stone-200/70 dark:border-white/10">
+          <!-- Sekitar Destinasi Ini -->
+          <div class="pt-6 border-t border-stone-200 dark:border-zinc-800">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
-                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  ${icon('sparkles', 'w-3.5 h-3.5 text-amber-500')}
-                  Smart Cross-Linking
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  ${icon('map-pin', 'w-3.5 h-3.5')}
+                  <span>Rekomendasi Terdekat</span>
                 </span>
                 <h3 class="font-heading font-bold text-lg text-zinc-900 dark:text-zinc-100">
                   Sekitar Destinasi Ini
                 </h3>
               </div>
 
-              <!-- 3 Tabs -->
-              <div class="inline-flex p-1 rounded-xl bg-white/55 dark:bg-zinc-800/55 backdrop-blur-md border border-stone-200/70 dark:border-white/10 self-start">
+              <div role="tablist" aria-label="Rekomendasi sekitar destinasi" class="inline-flex p-1 rounded-xl bg-stone-100 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 self-start">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected="${activeCrossTab === 'culinary'}"
                   data-action="switch-cross-tab"
                   data-tab="culinary"
-                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  class="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                     activeCrossTab === 'culinary'
-                      ? 'bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                      ? 'bg-white dark:bg-zinc-900 text-emerald-700 dark:text-emerald-400 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
                   }"
                 >
-                  Kuliner Terdekat (${cross.nearbyCulinary.length})
+                  Kuliner (${cross.nearbyCulinary.length})
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected="${activeCrossTab === 'nearby'}"
                   data-action="switch-cross-tab"
                   data-tab="nearby"
-                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  class="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                     activeCrossTab === 'nearby'
-                      ? 'bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                      ? 'bg-white dark:bg-zinc-900 text-emerald-700 dark:text-emerald-400 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
                   }"
                 >
-                  Searah ≤ 10 km (${cross.nearbyDestinations.length})
+                  Searah &le; 10 km (${cross.nearbyDestinations.length})
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected="${activeCrossTab === 'packages'}"
                   data-action="switch-cross-tab"
                   data-tab="packages"
-                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  class="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                     activeCrossTab === 'packages'
-                      ? 'bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                      ? 'bg-white dark:bg-zinc-900 text-emerald-700 dark:text-emerald-400 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
                   }"
                 >
                   Paket Wisata (${cross.matchingPackages.length})
@@ -287,24 +298,27 @@ function renderCrossTabContent(tab, cross) {
         ${cross.nearbyCulinary
           .map(
             (kul) => `
-          <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-white/55 dark:bg-zinc-800/45 backdrop-blur-md border border-stone-200/70 dark:border-white/10">
+          <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-stone-50 dark:bg-zinc-800/70 border border-stone-200 dark:border-zinc-700">
             <div class="w-20 h-16 rounded-xl overflow-hidden shrink-0 bg-stone-200 dark:bg-zinc-700">
               ${renderSmartImage(kul.image, kul.name, kul.type)}
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">${escapeHtml(kul.type)}</span>
-                <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">📍 ${formatDistanceKm(kul.distanceFromDestKm)}</span>
+                <span class="text-[11px] font-semibold text-amber-700 dark:text-amber-400">${escapeHtml(kul.type)}</span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  ${icon('map-pin', 'w-3 h-3')}
+                  <span>${formatDistanceKm(kul.distanceFromDestKm)}</span>
+                </span>
               </div>
               <p class="font-heading font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">${escapeHtml(kul.name)}</p>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400 truncate">${escapeHtml(kul.priceRange)}</p>
+              <p class="text-xs text-zinc-600 dark:text-zinc-400 truncate">${escapeHtml(kul.priceRange)}</p>
             </div>
             <a
               href="${buildGoogleMapsUrl(kul.coordinates.lat, kul.coordinates.lng)}"
               target="_blank"
               rel="noopener noreferrer"
-              class="shrink-0 p-2 rounded-xl bg-white/80 dark:bg-zinc-900/80 border border-stone-200/80 dark:border-white/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white transition"
-              title="Buka peta kuliner"
+              class="shrink-0 w-10 h-10 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-700 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-700 hover:text-white flex items-center justify-center transition-colors"
+              aria-label="Buka peta kuliner ${escapeHtml(kul.name)}"
             >
               ${icon('navigation', 'w-4 h-4')}
             </a>
@@ -319,8 +333,8 @@ function renderCrossTabContent(tab, cross) {
   if (tab === 'nearby') {
     if (!cross.nearbyDestinations.length) {
       return `
-        <div class="p-6 rounded-2xl bg-white/50 dark:bg-zinc-800/40 backdrop-blur-md border border-dashed border-stone-300 dark:border-zinc-700 text-center text-sm text-zinc-600 dark:text-zinc-400">
-          Belum ada destinasi lain dalam radius ≤ 10 km dari titik ini. Coba cek rute di direktori utama untuk eksplorasi antar-kecamatan.
+        <div class="p-6 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 border border-dashed border-stone-300 dark:border-zinc-700 text-center text-sm text-zinc-600 dark:text-zinc-400">
+          Belum ada destinasi lain dalam radius 10 km dari titik ini. Cek rute di direktori utama untuk eksplorasi antar kecamatan.
         </div>
       `;
     }
@@ -333,20 +347,23 @@ function renderCrossTabContent(tab, cross) {
             type="button"
             data-action="open-destination"
             data-id="${escapeHtml(other.id)}"
-            class="flex items-center gap-3.5 p-3 rounded-2xl bg-white/55 dark:bg-zinc-800/45 backdrop-blur-md border border-stone-200/70 dark:border-white/10 hover:border-emerald-400 text-left transition cursor-pointer"
+            class="flex items-center gap-3.5 p-3 rounded-2xl bg-stone-50 dark:bg-zinc-800/70 border border-stone-200 dark:border-zinc-700 hover:border-emerald-600 text-left transition-colors"
           >
             <div class="w-20 h-16 rounded-xl overflow-hidden shrink-0 bg-stone-200 dark:bg-zinc-700">
               ${renderSmartImage(other.images?.[0], other.name, other.category)}
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">${escapeHtml(other.category)}</span>
-                <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">📍 ${formatDistanceKm(other.distanceFromDestKm)}</span>
+                <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">${escapeHtml(other.category)}</span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  ${icon('map-pin', 'w-3 h-3')}
+                  <span>${formatDistanceKm(other.distanceFromDestKm)}</span>
+                </span>
               </div>
               <p class="font-heading font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">${escapeHtml(other.name)}</p>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400">${escapeHtml(other.priceLabel || formatRupiah(other.price))}</p>
+              <p class="text-xs text-zinc-600 dark:text-zinc-400">${escapeHtml(other.priceLabel || formatRupiah(other.price))}</p>
             </div>
-            ${icon('chevron-right', 'w-4 h-4 text-zinc-400 shrink-0')}
+            ${icon('chevron-right', 'w-4 h-4 text-zinc-500 shrink-0')}
           </button>
         `
           )
@@ -355,11 +372,10 @@ function renderCrossTabContent(tab, cross) {
     `;
   }
 
-  // tab === 'packages'
   if (!cross.matchingPackages.length) {
     return `
-      <div class="p-6 rounded-2xl bg-white/50 dark:bg-zinc-800/40 backdrop-blur-md border border-dashed border-stone-300 dark:border-zinc-700 text-center text-sm text-zinc-600 dark:text-zinc-400">
-        Destinasi ini dapat dikunjungi secara mandiri atau melalui permintaan custom trip di halaman <a href="#/biro" data-action="close-detail-modal" class="text-emerald-600 dark:text-emerald-400 font-semibold underline">Biro Perjalanan</a>.
+      <div class="p-6 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 border border-dashed border-stone-300 dark:border-zinc-700 text-center text-sm text-zinc-600 dark:text-zinc-400">
+        Destinasi ini dapat dikunjungi mandiri atau melalui permintaan custom trip di halaman <a href="#/biro" data-action="close-detail-modal" class="text-emerald-700 dark:text-emerald-400 font-semibold underline">Biro Perjalanan</a>.
       </div>
     `;
   }
@@ -369,18 +385,18 @@ function renderCrossTabContent(tab, cross) {
       ${cross.matchingPackages
         .map(
           (pkg) => `
-        <div class="p-4 rounded-2xl bg-white/55 dark:bg-zinc-800/45 backdrop-blur-md border border-stone-200/70 dark:border-white/10 flex flex-col justify-between gap-3">
+        <div class="p-4 rounded-2xl bg-stone-50 dark:bg-zinc-800/70 border border-stone-200 dark:border-zinc-700 flex flex-col justify-between gap-3">
           <div>
             <div class="flex items-center justify-between gap-2 text-xs mb-1">
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 font-semibold">${escapeHtml(pkg.duration)}</span>
-              <span class="text-emerald-600 dark:text-emerald-400 font-semibold">${escapeHtml(pkg.agency?.name || '')}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-semibold">${escapeHtml(pkg.duration)}</span>
+              <span class="text-emerald-700 dark:text-emerald-400 font-semibold">${escapeHtml(pkg.agency?.name || '')}</span>
             </div>
             <h4 class="font-heading font-bold text-sm text-zinc-900 dark:text-zinc-100">${escapeHtml(pkg.title)}</h4>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">${escapeHtml(pkg.routeSummary)}</p>
+            <p class="text-xs text-zinc-600 dark:text-zinc-400 mt-1">${escapeHtml(pkg.routeSummary)}</p>
           </div>
-          <div class="flex items-center justify-between pt-2 border-t border-stone-200/70 dark:border-zinc-700">
-            <span class="font-heading font-bold text-sm text-emerald-600 dark:text-emerald-400">${formatRupiah(pkg.pricePerPax)}/pax</span>
-            <a href="#/biro" data-action="close-detail-modal" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+          <div class="flex items-center justify-between pt-2 border-t border-stone-200 dark:border-zinc-700">
+            <span class="font-heading font-bold text-sm text-emerald-700 dark:text-emerald-400">${formatRupiah(pkg.pricePerPax)}/pax</span>
+            <a href="#/biro" data-action="close-detail-modal" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
               <span>Detail Paket</span>
               ${icon('arrow-right', 'w-3.5 h-3.5')}
             </a>

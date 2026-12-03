@@ -19,12 +19,18 @@ import {
 } from './core/storage.js';
 import { parseHash, navigate, onRouteChange } from './core/router.js';
 
-import { renderNavbar, syncNavbarMorphDom } from './ui/navbar.js';
+import { renderNavbar } from './ui/navbar.js';
 import { renderFooter } from './ui/footer.js';
 import { renderDestinationDetailModal } from './ui/detailModal.js';
 import { renderTripDrawer } from './ui/tripDrawer.js';
 import { renderLocationModal } from './ui/locationModal.js';
 import { showToast } from './ui/toast.js';
+import {
+  pauseSmoothScroll,
+  resumeSmoothScroll,
+  smoothScrollToTop,
+  refreshPageMotion,
+} from './ui/motionEngine.js';
 
 import { renderHomePage } from './pages/home.js';
 import { renderDestinationsPage } from './pages/destinations.js';
@@ -42,8 +48,6 @@ const datasets = {
 const uiState = {
   route: parseHash(),
   mobileMenuOpen: false,
-  navbarCollapsed: false,
-  navbarHoverExpanded: false,
   tripDrawerOpen: false,
   locationModalOpen: false,
   locationError: '',
@@ -115,30 +119,16 @@ function triggerSkeletonBriefly(callback) {
   }, 190);
 }
 
-function isNavbarEffectivelyCollapsed() {
-  return uiState.navbarCollapsed && !uiState.navbarHoverExpanded;
-}
-
-function bindNavbarHoverListeners() {
-  const shell = root.querySelector('#navbar-shell');
-  if (!shell) return;
-
-  shell.addEventListener('mouseenter', () => {
-    if (!uiState.navbarCollapsed || uiState.navbarHoverExpanded) return;
-    uiState.navbarHoverExpanded = true;
-    syncNavbarMorphDom(root, false);
-  });
-
-  shell.addEventListener('mouseleave', () => {
-    if (!uiState.navbarHoverExpanded) return;
-    uiState.navbarHoverExpanded = false;
-    if (uiState.navbarCollapsed && uiState.mobileMenuOpen) {
-      uiState.mobileMenuOpen = false;
-      const mobileMenuEl = root.querySelector('#navbar-mobile-menu');
-      if (mobileMenuEl) mobileMenuEl.classList.add('hidden');
-    }
-    syncNavbarMorphDom(root, isNavbarEffectivelyCollapsed());
-  });
+function syncBodyScrollLock() {
+  const anyOverlayOpen =
+    uiState.detailModal.open || uiState.tripDrawerOpen || uiState.locationModalOpen;
+  if (anyOverlayOpen) {
+    document.body.classList.add('overflow-hidden');
+    pauseSmoothScroll();
+  } else {
+    document.body.classList.remove('overflow-hidden');
+    resumeSmoothScroll();
+  }
 }
 
 function render(focusSnapshot = null) {
@@ -191,7 +181,6 @@ function render(focusSnapshot = null) {
       currentPath: path,
       state,
       mobileMenuOpen: uiState.mobileMenuOpen,
-      navbarCollapsed: isNavbarEffectivelyCollapsed(),
     })}
     <main class="flex-1">
       ${pageHtml}
@@ -216,13 +205,16 @@ function render(focusSnapshot = null) {
     })}
   `;
 
-  bindNavbarHoverListeners();
+  syncBodyScrollLock();
 
   if (path === '/tentang') {
     runAnimatedCounters(root);
   }
 
-  // Restore input focus & cursor position when typing in search boxes
+  // Jalankan GSAP ScrollTrigger judul per kata, Motion card entrance/hover, dan Lenis
+  refreshPageMotion(root, { skipReveal: Boolean(focusSnapshot) });
+
+  // Pertahankan posisi kursor input saat mengetik di kotak pencarian
   if (focusSnapshot?.selector) {
     const el = root.querySelector(focusSnapshot.selector);
     if (el) {
@@ -231,7 +223,7 @@ function render(focusSnapshot = null) {
         try {
           el.setSelectionRange(focusSnapshot.start, focusSnapshot.end ?? focusSnapshot.start);
         } catch {
-          // ignore input types not supporting selection range
+          // Abaikan tipe input yang tidak mendukung setSelectionRange
         }
       }
     }
@@ -303,13 +295,11 @@ function openDestinationModal(id) {
     activeImageIndex: 0,
     activeCrossTab: 'culinary',
   };
-  document.body.classList.add('overflow-hidden');
   render();
 }
 
 function closeDestinationModal() {
   uiState.detailModal.open = false;
-  document.body.classList.remove('overflow-hidden');
   render();
 }
 
@@ -319,9 +309,7 @@ function findItemMetaForHistory(id, kind) {
   return null;
 }
 
-// Event Delegation: Clicks
 root.addEventListener('click', (e) => {
-  // Backdrop clicks for modals/drawers
   const backdrop = e.target.closest('[data-modal-backdrop]');
   if (backdrop && e.target === backdrop) {
     const type = backdrop.dataset.modalBackdrop;
@@ -340,16 +328,6 @@ root.addEventListener('click', (e) => {
   const actionEl = e.target.closest('[data-action]');
   if (actionEl) {
     const action = actionEl.dataset.action;
-
-    if (action === 'navbar-brand') {
-      if (isNavbarEffectivelyCollapsed()) {
-        e.preventDefault();
-        uiState.navbarCollapsed = false;
-        uiState.navbarHoverExpanded = false;
-        syncNavbarMorphDom(root, false);
-      }
-      return;
-    }
 
     if (action === 'toggle-theme') {
       const next = toggleTheme();
@@ -522,7 +500,6 @@ root.addEventListener('click', (e) => {
     }
   }
 
-  // Destination filter buttons (HTM / mood)
   const destBtn = e.target.closest('[data-filter-btn]');
   if (destBtn) {
     const field = destBtn.dataset.filterBtn;
@@ -533,7 +510,6 @@ root.addEventListener('click', (e) => {
     return;
   }
 
-  // Culinary type buttons
   const kulBtn = e.target.closest('[data-culinary-btn]');
   if (kulBtn) {
     const field = kulBtn.dataset.culinaryBtn;
@@ -544,7 +520,6 @@ root.addEventListener('click', (e) => {
   }
 });
 
-// Event Delegation: Inputs (Real-time search & booking inputs)
 root.addEventListener('input', (e) => {
   const target = e.target;
 
@@ -588,7 +563,6 @@ root.addEventListener('input', (e) => {
     return;
   }
 
-  // WhatsApp booking draft updates (update href directly without losing input focus)
   if (target.matches('[data-booking-input]')) {
     const pkgId = target.dataset.pkgId;
     const field = target.dataset.bookingInput;
@@ -610,7 +584,6 @@ root.addEventListener('input', (e) => {
   }
 });
 
-// Event Delegation: Select dropdown changes
 root.addEventListener('change', (e) => {
   const target = e.target;
 
@@ -647,7 +620,6 @@ root.addEventListener('change', (e) => {
   }
 });
 
-// Event Delegation: Form submissions
 root.addEventListener('submit', (e) => {
   const form = e.target;
 
@@ -696,7 +668,6 @@ root.addEventListener('submit', (e) => {
   }
 });
 
-// Keyboard Escape closes modals/drawers
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (uiState.detailModal.open) {
@@ -711,68 +682,15 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Smart Morphing Navbar: deteksi arah scroll (scrollY <= 50 atau Scroll Up => penuh, scrollY > 80 & Scroll Down => Compact Pill)
-let lastScrollY = window.scrollY || 0;
-let scrollRafPending = false;
-
-window.addEventListener(
-  'scroll',
-  () => {
-    if (scrollRafPending) return;
-    scrollRafPending = true;
-    requestAnimationFrame(() => {
-      scrollRafPending = false;
-      if (document.body.classList.contains('overflow-hidden')) return;
-
-      const currentY = Math.max(window.scrollY || window.pageYOffset || 0, 0);
-      const prevEffective = isNavbarEffectivelyCollapsed();
-      let nextCollapsed = uiState.navbarCollapsed;
-
-      if (currentY <= 50) {
-        nextCollapsed = false;
-      } else if (currentY > 80 && currentY > lastScrollY + 4) {
-        nextCollapsed = true;
-      } else if (currentY < lastScrollY - 6) {
-        nextCollapsed = false;
-      }
-
-      lastScrollY = currentY;
-      uiState.navbarCollapsed = nextCollapsed;
-      if (!nextCollapsed) {
-        uiState.navbarHoverExpanded = false;
-      } else if (uiState.navbarHoverExpanded) {
-        const shell = root.querySelector('#navbar-shell');
-        if (shell && typeof shell.matches === 'function' && !shell.matches(':hover')) {
-          uiState.navbarHoverExpanded = false;
-        }
-      }
-
-      const nextEffective = isNavbarEffectivelyCollapsed();
-      if (nextEffective !== prevEffective) {
-        if (nextEffective && uiState.mobileMenuOpen) {
-          uiState.mobileMenuOpen = false;
-          const mobileMenuEl = root.querySelector('#navbar-mobile-menu');
-          if (mobileMenuEl) mobileMenuEl.classList.add('hidden');
-        }
-        syncNavbarMorphDom(root, nextEffective);
-      }
-    });
-  },
-  { passive: true }
-);
-
-// Init
 applyThemeToDom();
 syncFiltersFromRoute(uiState.route);
 subscribe(() => render());
 onRouteChange((nextRoute) => {
   uiState.route = nextRoute;
   uiState.mobileMenuOpen = false;
-  uiState.navbarCollapsed = false;
-  uiState.navbarHoverExpanded = false;
-  lastScrollY = 0;
   syncFiltersFromRoute(nextRoute);
   render();
+  smoothScrollToTop();
 });
 
 render();

@@ -35,7 +35,6 @@ export function navigate(path, params = {}) {
   } else {
     window.location.hash = nextHash;
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 export function onRouteChange(handler) {
